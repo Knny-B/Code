@@ -1,0 +1,32 @@
+[
+    {
+        "nom": "\u00b5",
+        "prix": 1.0,
+        "quantite": 1
+    },
+    {
+        "nom": "1",
+        "prix": 1.0,
+        "quantite": 1
+    },
+    {
+        "nom": "1",
+        "prix": 1.0,
+        "quantite": 1
+    },
+    {
+        "nom": "ps5",
+        "prix": 23.0,
+        "quantite": 2778
+    },
+    {
+        "nom": "ps5",
+        "prix": 23.0,
+        "quantite": 1
+    },
+    {
+        "nom": "KIKI",
+        "prix": 10000000.0,
+        "quantite": 566667
+    }
+]
