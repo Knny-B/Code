@@ -1,107 +1,106 @@
 import customtkinter as ctk
-# On importe ce que tu as déjà créé dans models.py
-from models import charger, Produit, sauvegarder
+import models
 
-# Paramètres de style
-ctk.set_appearance_mode("white")
+ctk.set_appearance_mode("light")   # valeurs valides : "light", "dark", "system"
 ctk.set_default_color_theme("blue")
+
 
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
-
-        # Fenêtre
         self.title("SmartInventory")
-        self.geometry("500x600")
+        self.geometry("560x680")
 
-        # Chargement des données via models.py
-        self.inventaire = charger()
+        self.inventaire = models.charger()
 
-        # --- TITRE ---
-        self.label_titre = ctk.CTkLabel(self, text="📦 GESTION DE STOCK", font=("Roboto", 24, "bold"))
-        self.label_titre.pack(pady=30)
+        ctk.CTkLabel(self, text="📦 GESTION DE STOCK",
+                     font=("Roboto", 24, "bold")).pack(pady=20)
 
-        # --- ZONE DE SAISIE ---
-        self.frame_saisie = ctk.CTkFrame(self)
-        self.frame_saisie.pack(pady=10, padx=20, fill="x")
+        # --- Saisie ---
+        frame = ctk.CTkFrame(self)
+        frame.pack(pady=10, padx=20, fill="x")
+        self.entry_nom = ctk.CTkEntry(frame, placeholder_text="Nom de l'article")
+        self.entry_nom.pack(pady=(10, 5), padx=20, fill="x")
+        self.entry_prix = ctk.CTkEntry(frame, placeholder_text="Prix (€)")
+        self.entry_prix.pack(pady=5, padx=20, fill="x")
+        self.entry_qte = ctk.CTkEntry(frame, placeholder_text="Quantité")
+        self.entry_qte.pack(pady=5, padx=20, fill="x")
+        ctk.CTkButton(frame, text="Ajouter au stock",
+                      command=self.ajouter_article).pack(pady=10)
 
-        self.entry_nom = ctk.CTkEntry(self.frame_saisie, placeholder_text="Nom de l'article")
-        self.entry_nom.pack(pady=10, padx=20)
+        # --- Message visible pour l'utilisateur (erreur ou succès) ---
+        self.label_message = ctk.CTkLabel(self, text="")
+        self.label_message.pack()
 
-        self.entry_prix = ctk.CTkEntry(self.frame_saisie, placeholder_text="Prix (€)")
-        self.entry_prix.pack(pady=10, padx=20)
-
-        self.btn_ajouter = ctk.CTkButton(self.frame_saisie, text="Ajouter au Stock", command=self.ajouter_article)
-        self.btn_ajouter.pack(pady=20)
-
-        # --- ZONE DE LISTE ---
-        self.cadre_liste = ctk.CTkScrollableFrame(self, width=450, height=250, label_text="Inventaire actuel")
-        self.cadre_liste.pack(pady=20, padx=20)
-
-        # Affichage initial
+        # --- Liste ---
+        self.cadre_liste = ctk.CTkScrollableFrame(self, width=500, height=300,
+                                                  label_text="Inventaire actuel")
+        self.cadre_liste.pack(pady=10, padx=20, fill="both", expand=True)
         self.rafraichir()
 
+    def message(self, texte, erreur=False):
+        self.label_message.configure(text=texte,
+                                     text_color="red" if erreur else "green")
+
     def ajouter_article(self):
-        nom = self.entry_nom.get()
-        prix_str = self.entry_prix.get()
+        try:
+            prix = float(self.entry_prix.get().replace(",", "."))
+            qte = int(self.entry_qte.get() or 1)
+            p = models.ajouter_produit(self.inventaire, self.entry_nom.get(), prix, qte)
+        except ValueError as erreur:
+            texte = str(erreur)
+            # Les erreurs de conversion (float/int) ont un message technique
+            if "could not convert" in texte or "invalid literal" in texte:
+                texte = "Prix ou quantité invalide (nombres attendus)."
+            self.message(texte, erreur=True)
+            return
 
-        if nom and prix_str:
-            try:
-                prix = float(prix_str)
-                # On utilise ta classe Produit
-                nouveau = Produit(nom, prix, 1)
-                self.inventaire.append(nouveau)
-                
-                # Sauvegarde via ton fichier models.py
-                sauvegarder(self.inventaire)
-                
-                # Nettoyage
-                self.entry_nom.delete(0, 'end')
-                self.entry_prix.delete(0, 'end')
-                self.rafraichir()
-            except ValueError:
-                print("Erreur de prix")
+        models.sauvegarder(self.inventaire)
+        for champ in (self.entry_nom, self.entry_prix, self.entry_qte):
+            champ.delete(0, "end")
+        self.message(f"✅ {p.nom} : {p.quantite} en stock.")
+        self.rafraichir()
 
-    # --- ATTENTION : J'ai ré-indenté cette fonction pour qu'elle soit dans la classe ---
     def rafraichir(self):
-        # On vide la liste visuelle
         for widget in self.cadre_liste.winfo_children():
             widget.destroy()
 
         for p in self.inventaire:
-            # Création d'une ligne pour le produit
             ligne = ctk.CTkFrame(self.cadre_liste, fg_color="transparent")
-            ligne.pack(fill="x", pady=8, padx=5)
+            ligne.pack(fill="x", pady=6, padx=5)
 
-            # 1. Infos du produit (Nom : Quantité actuelle)
-            info = ctk.CTkLabel(ligne, text=f"📦 {p.nom} (Stock: {p.quantite})", width=180, anchor="w")
-            info.pack(side="left")
+            alerte = " ⚠️" if p.stock_faible() else ""
+            ctk.CTkLabel(ligne, text=f"{p.nom} (Stock: {p.quantite}){alerte}",
+                         width=200, anchor="w").pack(side="left")
 
-            # 2. Champ de saisie pour la quantité à ajouter/retirer
-            entree_qte = ctk.CTkEntry(ligne, placeholder_text="+/-", width=60)
-            entree_qte.pack(side="left", padx=10)
+            entree = ctk.CTkEntry(ligne, placeholder_text="+/-", width=60)
+            entree.pack(side="left", padx=5)
+            ctk.CTkButton(ligne, text="Valider", width=70,
+                          command=lambda prod=p, e=entree: self.valider_mouvement(prod, e)
+                          ).pack(side="left")
+            ctk.CTkButton(ligne, text="🗑", width=35, fg_color="firebrick",
+                          command=lambda prod=p: self.supprimer(prod)
+                          ).pack(side="left", padx=5)
 
-            # 3. Bouton de validation
-            btn_valider = ctk.CTkButton(ligne, text="Valider", width=80,
-                                       command=lambda prod=p, ent=entree_qte: self.valider_mouvement(prod, ent))
-            btn_valider.pack(side="left")
-
-    def valider_mouvement(self, produit, champ_saisie):
-        """Récupère la valeur saisie et met à jour le stock"""
-        saisie = champ_saisie.get()
-        
+    def valider_mouvement(self, produit, champ):
         try:
-            delta = int(saisie) # On convertit ce que l'utilisateur a tapé
-            
-            if produit.modifier_stock(delta):
-                sauvegarder(self.inventaire) # Sauvegarde dans le JSON
-                self.rafraichir() # On met à jour l'affichage
-            else:
-                print("❌ Erreur : Le stock ne peut pas être négatif !")
-                
+            delta = int(champ.get())
         except ValueError:
-            print("❌ Erreur : Veuillez entrer un nombre entier (ex: 10 ou -5)")
+            self.message("Entrez un nombre entier (ex: 10 ou -5).", erreur=True)
+            return
+        if produit.modifier_stock(delta):
+            models.sauvegarder(self.inventaire)
+            self.message(f"✅ {produit.nom} : {produit.quantite} en stock.")
+            self.rafraichir()
+        else:
+            self.message("Le stock ne peut pas être négatif.", erreur=True)
+
+    def supprimer(self, produit):
+        models.supprimer_produit(self.inventaire, produit.nom)
+        models.sauvegarder(self.inventaire)
+        self.message(f"🗑 {produit.nom} supprimé.")
+        self.rafraichir()
+
 
 if __name__ == "__main__":
-    app = App()
-    app.mainloop()
+    App().mainloop()

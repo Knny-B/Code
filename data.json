@@ -1,32 +1,27 @@
 [
     {
-        "nom": "\u00b5",
-        "prix": 1.0,
-        "quantite": 1
+        "nom": "Clavier",
+        "prix": 25.0,
+        "quantite": 12
     },
     {
-        "nom": "1",
-        "prix": 1.0,
-        "quantite": 1
+        "nom": "Souris",
+        "prix": 15.5,
+        "quantite": 2
     },
     {
-        "nom": "1",
-        "prix": 1.0,
-        "quantite": 1
+        "nom": "Écran 24\"",
+        "prix": 139.9,
+        "quantite": 5
     },
     {
-        "nom": "ps5",
-        "prix": 23.0,
-        "quantite": 2778
+        "nom": "Câble HDMI",
+        "prix": 8.0,
+        "quantite": 40
     },
     {
-        "nom": "ps5",
-        "prix": 23.0,
-        "quantite": 1
-    },
-    {
-        "nom": "KIKI",
-        "prix": 10000000.0,
-        "quantite": 566667
+        "nom": "ELDEN RING",
+        "prix": 1000.0,
+        "quantite": 10
     }
 ]
